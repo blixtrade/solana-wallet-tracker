@@ -64,6 +64,7 @@ Options:
   --webhook <url>     Post each new trade to a Discord webhook
   --json              One JSON object per line
   --help              Show this help
+  --version           Show the version and exit
 
 Environment:
   SOLANA_RPC_URL      Your own RPC endpoint (recommended for more than 3 wallets)
