@@ -119,6 +119,15 @@ Want all of this in one place, live, with AI on every coin? **[Open BLIX](https:
 
 This is research software, not financial advice. Memecoins are extremely volatile and most go to zero. Never trade more than you can afford to lose. The data comes from free third-party APIs that can be wrong, late or unavailable.
 
+## Programmatic usage
+
+```js
+import { parseWalletTx, tokenInfo, solUsd } from "@blixtrade/solana-wallet-tracker";
+
+const price = await solUsd();
+console.log("SOL/USD:", price);
+```
+
 ## License
 
 [MIT](LICENSE)
