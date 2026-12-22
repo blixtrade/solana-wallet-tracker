@@ -16,6 +16,7 @@ Options:
   --once              Show the history and exit, without watching
   --interval <sec>    Seconds between checks (default 20, minimum 10)
   --min-sol <n>       Hide trades smaller than this many SOL
+  --type <kind>       Filter to one trade type: buy, sell, or swap
   --transfers         Also show plain token transfers in and out
   --webhook <url>     Post each new trade to a Discord webhook
   --json              One JSON object per line
@@ -52,6 +53,10 @@ main(async () => {
   const history = args.history !== undefined ? Math.max(0, Math.min(20, Number(args.history))) : 5;
   const interval = Math.max(10, Number(args.interval) || 20) * 1000;
   const minSol = Number(args["min-sol"]) || 0;
+  const typeFilter = args.type === undefined ? null : String(args.type).toLowerCase();
+  if (typeFilter !== null && !["buy", "sell", "swap"].includes(typeFilter)) {
+    throw new Error(`--type must be buy, sell, or swap (got "${args.type}").`);
+  }
   const webhook = typeof args.webhook === "string" ? args.webhook : null;
   const nameOf = (w) => wallets.get(w) || short(w);
   const webhookFailures = new Set();
@@ -86,7 +91,7 @@ main(async () => {
     }
   };
 
-  const wanted = (t) => t && (args.transfers || !t.type.startsWith("transfer"));
+  const wanted = (t) => t && (args.transfers || !t.type.startsWith("transfer")) && (!typeFilter || t.type === typeFilter);
   const fetchTrades = async (wallet, sigs, max = Infinity) => {
     const trades = [];
     for (const s of sigs) {
