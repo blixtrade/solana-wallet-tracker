@@ -97,3 +97,26 @@ test("token prices expire, so a long watch does not keep showing the first price
   assert.equal(kept.symbol, "TTL");
   assert.equal(kept.priceUsd, 0.01);
 });
+
+test("merged token accounts leave no floating-point dust (#7)", () => {
+  const raw = (mint, amount, decimals = 1) => ({ mint, owner: W, uiTokenAmount: { amount: String(amount), decimals, uiAmountString: String(amount / 10 ** decimals) } });
+  // 0.1 + 0.2 merged into 0.3: nothing moved.
+  assert.equal(parseWalletTx(tx({ pre: [raw("AAA", 1), raw("AAA", 2)], post: [raw("AAA", 3)] }), W), null);
+  // The same merge next to a real SOL-for-MEME buy stays a buy, not a swap.
+  const buy = parseWalletTx(tx({
+    pre: [raw("AAA", 1), raw("AAA", 2)],
+    post: [raw("AAA", 3), bal("MEME", 1000)],
+    solAfter: 9 - 0.000005,
+  }), W);
+  assert.equal(buy.type, "buy");
+  assert.equal(buy.mint, "MEME");
+  // Without integer amounts, rounding to the token's decimals drops the dust.
+  const ui = (amount) => ({ mint: "AAA", owner: W, uiTokenAmount: { decimals: 1, uiAmountString: String(amount) } });
+  assert.equal(parseWalletTx(tx({ pre: [ui(0.1), ui(0.2)], post: [ui(0.3)] }), W), null);
+});
+
+test("mixed raw and UI balances use the raw amount when UI is missing (#7)", () => {
+  const pre = { mint: "AAA", owner: W, uiTokenAmount: { amount: "1", decimals: 9 } };
+  const post = { mint: "AAA", owner: W, uiTokenAmount: { uiAmountString: "0.000000001", decimals: 9 } };
+  assert.equal(parseWalletTx(tx({ pre: [pre], post: [post] }), W), null);
+});
