@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { c, compact, footer, getTx, isAddress, main, pad, parseArgs, rpc, short, sleep } from "../lib/core.js";
 import { parseWalletTx, solUsd, tokenInfo } from "../lib/swaps.js";
 import { postWebhook } from "../lib/webhook.js";
+import { newSignatures } from "../lib/poll.js";
 
 const HELP = `solana-wallet-tracker: watch Solana wallets and see every buy and sell
 
@@ -124,12 +125,11 @@ main(async () => {
     await sleep(interval);
     for (const wallet of wallets.keys()) {
       try {
-        const options = { limit: 25 };
-        if (last.get(wallet)) options.until = last.get(wallet);
-        const sigs = await rpc("getSignaturesForAddress", [wallet, options]);
+        const { signatures: sigs, truncated } = await newSignatures(rpc, wallet, last.get(wallet));
         if (!sigs.length) continue;
-        last.set(wallet, sigs[0].signature);
-        await show(await fetchTrades(wallet, sigs.reverse()), { notify: true });
+        last.set(wallet, sigs[sigs.length - 1].signature);
+        if (truncated) console.error(c.dim(`${nameOf(wallet)}: more than ${sigs.length} new transactions; at least 1 older one was skipped (partial read).`));
+        await show(await fetchTrades(wallet, sigs), { notify: true });
       } catch (err) {
         if (!args.json) console.error(c.dim(`[${nameOf(wallet)}] ${err.message}`));
       }
